@@ -11,7 +11,7 @@ name = "app"
 
 [dependencies]
 laravel-rust = { version = "0.2", features = ["database-sqlite", "database-postgres"] }
-laravel-litebucket = "0.2.10"
+laravel-litebucket = "0.2.11"
 laravel-tenanted = "0.2.3"
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
