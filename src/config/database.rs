@@ -4,9 +4,17 @@ use laravel::config::database::{ConnectionConfig, Database};
 use laravel::config::{self, Env};
 
 fn env_litebucket_enabled(env: &Env) -> bool {
-    env.get::<String>("LITEBUCKET_VFS")
-        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
-        .unwrap_or(false)
+    laravel_litebucket::is_cloud_mode()
+        || env
+            .get::<String>("DATABASE_URL")
+            .is_some_and(|u| u.trim().to_ascii_lowercase().starts_with("litebucket://"))
+        || env
+            .get::<String>("DB_CONNECTION")
+            .is_some_and(|v| v.trim().eq_ignore_ascii_case("litebucket"))
+        || env
+            .get::<String>("LITEBUCKET_VFS")
+            .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
+            .unwrap_or(false)
 }
 
 #[config::section]

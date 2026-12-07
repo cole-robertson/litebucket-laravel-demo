@@ -2,10 +2,11 @@ use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use laravel::container::Container;
+use laravel::http::{IntoResponse, Redirect, Request};
 use laravel::foundation::{Application, ApplicationBuilder, ServiceProvider};
 use laravel::{inertia, model};
 use laravel_litebucket::prelude::*;
-use laravel_tenanted::WithTenancy;
+use laravel_tenanted::{TenantAuthDecision, WithTenancy};
 
 use crate::central_migrations;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
@@ -35,9 +36,10 @@ pub fn boot_id() -> &'static str {
 }
 
 pub fn litebucket_active() -> bool {
-    std::env::var("LITEBUCKET_VFS")
-        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
-        .unwrap_or(false)
+    laravel_litebucket::is_cloud_mode()
+        || std::env::var("LITEBUCKET_VFS")
+            .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
+            .unwrap_or(false)
 }
 
 pub fn bucket_label() -> String {
@@ -120,14 +122,25 @@ pub fn configure_with_tenant_url(tenant_url: Option<String>) -> ApplicationBuild
         .with_tenancy_using(move |t| {
             if let Some(url) = tenant_url {
                 t.database(url);
-            } else {
-                t.litebucket_from_env();
+            } else if litebucket_active() {
+                t.litebucket();
             }
             t.resolve_tenant(|req| {
                 // Path-based tenant resolution: `/orgs/{slug}/...` (multi-tab safe!).
                 let rest = req.uri().path().strip_prefix("/orgs/")?;
                 let slug = rest.split('/').next()?;
                 (!slug.is_empty()).then(|| slug.to_owned())
+            })
+            .authorize_tenant(async |req: &Request, slug: &str| {
+                // Fail-closed middleware authorization runs on the central DB BEFORE opening
+                // or hydrating the target tenant's SQLite/LiteBucket database.
+                let Some(user) = req.user::<User>().await? else {
+                    return Ok(TenantAuthDecision::Respond(
+                        Redirect::to("/login").into_response(),
+                    ));
+                };
+                crate::http::handlers::organizations::authorize_org(&user, slug).await?;
+                Ok::<_, laravel::Error>(TenantAuthDecision::Allow)
             })
             .on_web_middleware()
             .central_connection("central")
