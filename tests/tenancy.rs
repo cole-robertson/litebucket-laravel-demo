@@ -71,6 +71,12 @@ async fn org_switcher_isolates_tenant_databases_and_enforces_super_admin(
     })
     .await?;
 
+    // Unauthenticated guests are redirected to `/login` by `.authorize_tenant(...)`
+    // before the tenant database is ever opened.
+    app.get("/orgs/acme/dashboard")
+        .await
+        .assert_redirect_to("/login");
+
     // Visiting `/dashboard` redirects Alice straight to her default org URL `/orgs/acme/dashboard`.
     app.get("/dashboard")
         .acting_as(&alice)

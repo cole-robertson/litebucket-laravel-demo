@@ -2222,15 +2222,16 @@ dependencies = [
 
 [[package]]
 name = "laravel-tenanted"
-version = "0.2.2"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "59e7b947700cb21ba34dfbaf8e505af31f1a18b82ac3e5f2594202542cb0f691"
+checksum = "7ac7c57ea661f5dece1091e5bfa89f413752597573f88e1a66278a5692f79131"
 dependencies = [
  "futures-util",
  "laravel-rust",
  "serde",
  "serde_json",
  "tokio",
+ "tracing",
 ]
 
 [[package]]

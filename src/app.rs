@@ -1,7 +1,8 @@
 use laravel::container::Container;
 use laravel::foundation::{Application, ApplicationBuilder, ServiceProvider};
+use laravel::http::{IntoResponse, Redirect, Request};
 use laravel::{inertia, model};
-use laravel_tenanted::WithTenancy;
+use laravel_tenanted::{TenantAuthDecision, WithTenancy};
 
 use crate::central_migrations;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
@@ -67,6 +68,17 @@ pub fn configure_with_tenant_url(tenant_url: Option<String>) -> ApplicationBuild
                 let rest = req.uri().path().strip_prefix("/orgs/")?;
                 let slug = rest.split('/').next()?;
                 (!slug.is_empty()).then(|| slug.to_owned())
+            })
+            .authorize_tenant(async |req: &Request, slug: &str| {
+                // Fail-closed middleware authorization runs on the central DB BEFORE opening
+                // the target tenant's database.
+                let Some(user) = req.user::<User>().await? else {
+                    return Ok(TenantAuthDecision::Respond(
+                        Redirect::to("/login").into_response(),
+                    ));
+                };
+                crate::http::handlers::organizations::authorize_org(&user, slug).await?;
+                Ok::<_, laravel::Error>(TenantAuthDecision::Allow)
             })
             .on_web_middleware()
             .central_connection("central")
