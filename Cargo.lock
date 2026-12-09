@@ -1804,9 +1804,9 @@ dependencies = [
 
 [[package]]
 name = "laravel-litebucket"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "85c30898d06e93394b28c532f20b9a2628ae2084f50010139b9a76cff00b78ae"
+checksum = "c1d6fad02b0026da316364291228f7cac7acd5930a926b26d9a91bb7af9ee70a"
 dependencies = [
  "laravel-rust",
  "laravel-tenanted",
@@ -2516,9 +2516,9 @@ dependencies = [
 
 [[package]]
 name = "litebucket-vfs"
-version = "0.3.1"
+version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b3c0ee70629395f1c698423e07c34b9b88ecdd7848924947d6d17d604e83be43"
+checksum = "0d329ffc1f26214c07587d211e59e8c28eca7bc8037475c7c32a6e030f7e48d4"
 dependencies = [
  "aes-gcm 0.10.3",
  "base64 0.22.1",
