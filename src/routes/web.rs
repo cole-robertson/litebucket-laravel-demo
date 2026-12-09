@@ -29,6 +29,7 @@ pub fn routes(route: &mut Router) {
         route.post("/orgs/{org}/projects", projects::store);
         route.post("/orgs/{org}/projects/{project}/toggle", projects::toggle);
         route.delete("/orgs/{org}/projects/{project}", projects::destroy);
+        route.post("/orgs/{org}/branch-preview", dashboard::branch_preview);
         route.post("/logout", sessions::destroy);
     });
 

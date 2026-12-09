@@ -5,6 +5,7 @@ import {
     CloudIcon,
     DatabaseIcon,
     FolderIcon,
+    GitBranchIcon,
     HardDriveIcon,
     LayersIcon,
     LockIcon,
@@ -27,6 +28,36 @@ import type { Project, TenancyInfo } from '@/types/inertia';
 interface DashboardProps {
     projects: Project[];
     tenancyInfo: TenancyInfo | null;
+}
+
+interface BranchPreviewResult {
+    ok: boolean;
+    error?: string;
+    sourcePrefix?: string;
+    branchPrefix?: string;
+    branchMs?: number;
+    virtualBranch?: boolean;
+    zeroCopy?: boolean;
+    bytesUploaded?: number;
+    sourceTxid?: number;
+    commitPages?: number;
+    primaryProjects?: number;
+    primaryProjectsAfter?: number;
+    branchProjectsAfterWrite?: number;
+    shreddedObjects?: number;
+    totalMs?: number;
+}
+
+function readCookie(name: string): string | null {
+    if (typeof document === 'undefined') return null;
+    const prefix = `${name}=`;
+    for (const part of document.cookie.split(';')) {
+        const trimmed = part.trim();
+        if (trimmed.startsWith(prefix)) {
+            return decodeURIComponent(trimmed.slice(prefix.length));
+        }
+    }
+    return null;
 }
 
 function slugify(value: string) {
@@ -58,6 +89,32 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
     const [slugTouched, setSlugTouched] = useState(false);
     const [orgPlan, setOrgPlan] = useState<'starter' | 'pro' | 'enterprise'>('pro');
     const [creatingOrg, setCreatingOrg] = useState(false);
+
+    const [branching, setBranching] = useState(false);
+    const [branchResult, setBranchResult] = useState<BranchPreviewResult | null>(null);
+
+    async function handleRunBranchPreview() {
+        if (!tenancyInfo || branching) return;
+        setBranching(true);
+        setBranchResult(null);
+        try {
+            const xsrf = readCookie('XSRF-TOKEN');
+            const res = await fetch(`/orgs/${tenancyInfo.orgSlug}/branch-preview`, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    ...(xsrf ? { 'X-XSRF-TOKEN': xsrf } : {}),
+                },
+                credentials: 'same-origin',
+            });
+            const data = (await res.json()) as BranchPreviewResult;
+            setBranchResult(data);
+        } catch (err) {
+            setBranchResult({ ok: false, error: err instanceof Error ? err.message : 'Request failed' });
+        } finally {
+            setBranching(false);
+        }
+    }
 
     function handleCreateProject(e: FormEvent) {
         e.preventDefault();
@@ -390,6 +447,71 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
                             </div>
                         )}
                     </CardContent>
+                </Card>
+            )}
+
+            {tenancyInfo?.litebucket?.durable && (
+                <Card className="mt-6">
+                    <CardHeader>
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                            <div>
+                                <CardTitle className="flex items-center gap-2 text-base">
+                                    <GitBranchIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
+                                    Instant 1-PUT Virtual CoW Branch
+                                </CardTitle>
+                                <CardDescription>
+                                    Fork <code className="font-mono text-xs">{tenancyInfo.dbPath}</code> in 1 metadata PUT (0
+                                    chunks copied), write a preview row inside the branch, verify zero leakage into primary,
+                                    and shred the branch + release its parent GC pin.
+                                </CardDescription>
+                            </div>
+                            <Button size="sm" variant="outline" onClick={handleRunBranchPreview} disabled={branching}>
+                                <GitBranchIcon className="size-3.5" />
+                                {branching ? 'Forking on R2…' : 'Fork & Verify 1-PUT Branch'}
+                            </Button>
+                        </div>
+                    </CardHeader>
+                    {branchResult && (
+                        <CardContent>
+                            {branchResult.ok ? (
+                                <div className="grid gap-3 rounded-lg border bg-muted/40 p-4 text-xs sm:grid-cols-3">
+                                    <div>
+                                        <div className="text-muted-foreground">Branch time (1 PUT)</div>
+                                        <div className="mt-0.5 font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                                            {branchResult.branchMs} ms ·{' '}
+                                            {branchResult.virtualBranch ? 'virtual CoW (0 chunks copied)' : 'CopyObject'}
+                                        </div>
+                                        <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                                            {branchResult.bytesUploaded} B manifest · txid #{branchResult.sourceTxid}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div className="text-muted-foreground">Isolated branch write</div>
+                                        <div className="mt-0.5 font-mono text-sm font-semibold">
+                                            Branch: {branchResult.branchProjectsAfterWrite} rows · Primary:{' '}
+                                            {branchResult.primaryProjectsAfter} rows
+                                        </div>
+                                        <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                                            {branchResult.branchPrefix}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div className="text-muted-foreground">Auto-shred &amp; pin cleanup</div>
+                                        <div className="mt-0.5 font-mono text-sm font-semibold">
+                                            {branchResult.shreddedObjects} objects deleted ({branchResult.totalMs} ms total)
+                                        </div>
+                                        <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                                            Parent GC pin released cleanly
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                                    {branchResult.error ?? 'Branch preview failed'}
+                                </div>
+                            )}
+                        </CardContent>
+                    )}
                 </Card>
             )}
         </AppLayout>
