@@ -9,7 +9,7 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/register", registrations::create);
-        route.post("/register", registrations::store);
+        route.post("/register", registrations::store).precognitive();
 
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);
@@ -25,8 +25,8 @@ pub fn routes(route: &mut Router) {
         route.get("/dashboard", dashboard::show);
         route.get("/orgs/{org}/dashboard", dashboard::show_org);
         route.post("/organizations/switch", organizations::switch);
-        route.post("/organizations", organizations::store);
-        route.post("/orgs/{org}/projects", projects::store);
+        route.post("/organizations", organizations::store).precognitive();
+        route.post("/orgs/{org}/projects", projects::store).precognitive();
         route.post("/orgs/{org}/projects/{project}/toggle", projects::toggle);
         route.delete("/orgs/{org}/projects/{project}", projects::destroy);
         route.post("/orgs/{org}/branch-preview", dashboard::branch_preview);

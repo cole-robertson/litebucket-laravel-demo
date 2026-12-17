@@ -4,6 +4,7 @@ use laravel::auth::Auth;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::session::Session;
+use laravel::validation::{Field, RuleError, ValidationRule};
 use serde::Serialize;
 
 use crate::http::handlers::dashboard;
@@ -27,14 +28,32 @@ pub struct SwitchOrganization {
     pub slug: String,
 }
 
+struct TenantSlug;
+
+impl ValidationRule for TenantSlug {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        match field.value.and_then(|value| value.as_str()) {
+            Some(value) => match laravel_tenanted::sanitize_tenant_id(value) {
+                Ok(_) => Ok(()),
+                Err(_) => Err(field.reject(
+                    "The :attribute must start with a letter or number, use only lowercase letters, numbers, dashes, or underscores, and not be a reserved name.",
+                )),
+            },
+            None => Ok(()),
+        }
+    }
+}
+
 #[laravel::input]
-#[validate(anyone)]
+#[validate(authenticated)]
 pub struct CreateOrganization {
     #[validate(required, max_length(80))]
     pub name: String,
-    #[validate(required, max_length(40))]
+    #[transform(lowercase)]
+    #[validate(bail, required, max_length(40), TenantSlug, unique(Organization::slug))]
     pub slug: String,
     #[serde(default = "default_plan")]
+    #[validate(one_of(["starter", "pro", "enterprise"]))]
     pub plan: String,
 }
 
@@ -88,13 +107,10 @@ pub async fn accessible_orgs(user: &User) -> laravel::Result<Vec<OrgSummary>> {
 
 pub async fn authorize_org(user: &User, slug: &str) -> laravel::Result<(Organization, bool)> {
     let clean = laravel_tenanted::sanitize_tenant_id(slug)?;
-    let Some(org) = Organization::query()
+    let org = Organization::query()
         .filter(Organization::slug.eq(clean.as_str()))
-        .first()
-        .await?
-    else {
-        return Err(laravel::abort(404));
-    };
+        .first_or_fail()
+        .await?;
 
     let is_member = OrganizationMembership::query()
         .filter(OrganizationMembership::user_id.eq(user.id))
@@ -159,19 +175,7 @@ pub async fn store(
     }
 
     let slug = laravel_tenanted::sanitize_tenant_id(&input.slug)?;
-
-    if Organization::query()
-        .filter(Organization::slug.eq(slug.as_str()))
-        .exists()
-        .await?
-    {
-        return Err(laravel::abort(422));
-    }
-
-    let plan = match input.plan.as_str() {
-        "starter" | "pro" | "enterprise" => input.plan.as_str(),
-        _ => "pro",
-    };
+    let plan = input.plan.as_str();
 
     // Provision & migrate the new organization's isolated SQLite database first.
     laravel_tenanted::create(&slug).await?;

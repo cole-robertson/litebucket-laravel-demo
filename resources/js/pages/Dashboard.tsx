@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     Building2Icon,
     CircleCheckIcon,
@@ -18,6 +18,7 @@ import { type FormEvent, useState } from 'react';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -74,21 +75,56 @@ const statusStyles: Record<string, string> = {
     paused: 'bg-zinc-500/12 text-zinc-700 ring-zinc-500/25 dark:text-zinc-400',
 };
 
+function CreateProjectForm({ orgSlug, orgName }: { orgSlug: string; orgName: string }) {
+    const form = useForm('post', `/orgs/${orgSlug}/projects`, {
+        name: '',
+        status: 'active' as 'active' | 'paused' | 'shipped',
+    });
+
+    function handleSubmit(e: FormEvent) {
+        e.preventDefault();
+        form.submit({
+            preserveScroll: true,
+            onSuccess: () => form.reset(),
+        });
+    }
+
+    return (
+        <form onSubmit={handleSubmit} className="flex w-full flex-col gap-1.5 sm:w-auto">
+            <div className="flex w-full gap-2 sm:w-auto">
+                <Input
+                    name="name"
+                    placeholder={`Add project in ${orgName}…`}
+                    value={form.data.name}
+                    onChange={(e) => form.setData('name', e.target.value)}
+                    onBlur={() => form.validate('name')}
+                    aria-invalid={form.errors.name ? true : undefined}
+                    className="sm:w-64"
+                    required
+                />
+                <Button type="submit" size="sm" disabled={form.processing}>
+                    <PlusIcon className="size-4" />
+                    Add
+                </Button>
+            </div>
+            <FieldError>{form.errors.name}</FieldError>
+        </form>
+    );
+}
+
 export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
     const { auth, status } = usePage().props;
     const user = auth.user!;
 
-    const [projectName, setProjectName] = useState('');
-    const [creatingProject, setCreatingProject] = useState(false);
-
     const [showNewOrg, setShowNewOrg] = useState(
         typeof window !== 'undefined' && window.location.search.includes('new-org=1'),
     );
-    const [orgName, setOrgName] = useState('');
-    const [orgSlug, setOrgSlug] = useState('');
     const [slugTouched, setSlugTouched] = useState(false);
-    const [orgPlan, setOrgPlan] = useState<'starter' | 'pro' | 'enterprise'>('pro');
-    const [creatingOrg, setCreatingOrg] = useState(false);
+    const orgForm = useForm('post', '/organizations', {
+        name: '',
+        slug: '',
+        plan: 'pro' as 'starter' | 'pro' | 'enterprise',
+    });
 
     const [branching, setBranching] = useState(false);
     const [branchResult, setBranchResult] = useState<BranchPreviewResult | null>(null);
@@ -116,42 +152,18 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
         }
     }
 
-    function handleCreateProject(e: FormEvent) {
-        e.preventDefault();
-        if (!projectName.trim() || !tenancyInfo) return;
-        setCreatingProject(true);
-        router.post(
-            `/orgs/${tenancyInfo.orgSlug}/projects`,
-            { name: projectName.trim(), status: 'active' },
-            {
-                preserveScroll: true,
-                onSuccess: () => setProjectName(''),
-                onFinish: () => setCreatingProject(false),
-            },
-        );
-    }
-
     function handleCreateOrg(e: FormEvent) {
         e.preventDefault();
-        const slug = slugTouched ? slugify(orgSlug) : slugify(orgName);
-        if (!orgName.trim() || !slug) return;
-        setCreatingOrg(true);
-        router.post(
-            '/organizations',
-            { name: orgName.trim(), slug, plan: orgPlan },
-            {
-                onSuccess: () => {
-                    setOrgName('');
-                    setOrgSlug('');
-                    setSlugTouched(false);
-                    setShowNewOrg(false);
-                },
-                onFinish: () => setCreatingOrg(false),
+        orgForm.submit({
+            onSuccess: () => {
+                orgForm.reset();
+                setSlugTouched(false);
+                setShowNewOrg(false);
             },
-        );
+        });
     }
 
-    const previewSlug = slugTouched ? slugify(orgSlug) : slugify(orgName);
+    const previewSlug = orgForm.data.slug.trim().toLowerCase();
 
     return (
         <AppLayout onCreateOrg={() => setShowNewOrg(true)}>
@@ -224,27 +236,39 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
                                 <Label htmlFor="org-name">Organization name</Label>
                                 <Input
                                     id="org-name"
+                                    name="name"
                                     placeholder="Stark Industries"
-                                    value={orgName}
+                                    value={orgForm.data.name}
                                     onChange={(e) => {
-                                        setOrgName(e.target.value);
-                                        if (!slugTouched) setOrgSlug(slugify(e.target.value));
+                                        const nextName = e.target.value;
+                                        orgForm.setData((prev) => ({
+                                            ...prev,
+                                            name: nextName,
+                                            slug: slugTouched ? prev.slug : slugify(nextName),
+                                        }));
                                     }}
+                                    onBlur={() => orgForm.validate('name')}
+                                    aria-invalid={orgForm.errors.name ? true : undefined}
                                     required
                                 />
+                                <FieldError>{orgForm.errors.name}</FieldError>
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="org-slug">Tenant slug</Label>
                                 <Input
                                     id="org-slug"
+                                    name="slug"
                                     placeholder="stark"
-                                    value={slugTouched ? orgSlug : slugify(orgName)}
+                                    value={orgForm.data.slug}
                                     onChange={(e) => {
                                         setSlugTouched(true);
-                                        setOrgSlug(e.target.value);
+                                        orgForm.setData('slug', e.target.value);
                                     }}
+                                    onBlur={() => orgForm.validate('slug')}
+                                    aria-invalid={orgForm.errors.slug ? true : undefined}
                                     required
                                 />
+                                <FieldError>{orgForm.errors.slug}</FieldError>
                                 <p className="font-mono text-[11px] text-muted-foreground">
                                     {tenancyInfo?.litebucket?.durable
                                         ? `r2://${tenancyInfo.litebucket.bucket}/tenants/${previewSlug || '{slug}'}/main`
@@ -255,12 +279,19 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
                                 <Label htmlFor="org-plan">Plan</Label>
                                 <div className="flex gap-2">
                                     <Select
-                                        value={orgPlan}
+                                        value={orgForm.data.plan}
                                         onValueChange={(value) => {
-                                            if (value) setOrgPlan(value as 'starter' | 'pro' | 'enterprise');
+                                            if (value) {
+                                                orgForm.setData('plan', value as 'starter' | 'pro' | 'enterprise');
+                                            }
                                         }}
                                     >
-                                        <SelectTrigger id="org-plan" className="w-full">
+                                        <SelectTrigger
+                                            id="org-plan"
+                                            className="w-full"
+                                            onBlur={() => orgForm.validate('plan')}
+                                            aria-invalid={orgForm.errors.plan ? true : undefined}
+                                        >
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -269,10 +300,11 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
                                             <SelectItem value="enterprise">Enterprise</SelectItem>
                                         </SelectContent>
                                     </Select>
-                                    <Button type="submit" disabled={creatingOrg}>
-                                        {creatingOrg ? 'Creating…' : 'Create'}
+                                    <Button type="submit" disabled={orgForm.processing}>
+                                        {orgForm.processing ? 'Creating…' : 'Create'}
                                     </Button>
                                 </div>
+                                <FieldError>{orgForm.errors.plan}</FieldError>
                             </div>
                         </form>
                     </CardContent>
@@ -292,8 +324,8 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
                             <CardTitle className="truncate font-mono text-sm">{tenancyInfo.dbPath}</CardTitle>
                         </CardHeader>
                         <CardContent className="text-xs text-muted-foreground">
-                            Connection <code className="font-mono text-foreground">{tenancyInfo.connection}</code>{' '}
-                            (zero <code className="font-mono">organization_id</code> columns)
+                            Connection <code className="font-mono text-foreground">{tenancyInfo.connection}</code> (zero{' '}
+                            <code className="font-mono">organization_id</code> columns)
                         </CardContent>
                     </Card>
 
@@ -337,7 +369,10 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
                                     )}
                                     <span>·</span>
                                     <span>
-                                        pod <code className="font-mono text-foreground">{tenancyInfo.litebucket.bootId}</code>
+                                        pod{' '}
+                                        <code className="font-mono text-foreground">
+                                            {tenancyInfo.litebucket.bootId}
+                                        </code>
                                     </span>
                                 </span>
                             ) : (
@@ -370,19 +405,11 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
                                 </CardDescription>
                             </div>
 
-                            <form onSubmit={handleCreateProject} className="flex w-full gap-2 sm:w-auto">
-                                <Input
-                                    placeholder={`Add project in ${tenancyInfo.orgName}…`}
-                                    value={projectName}
-                                    onChange={(e) => setProjectName(e.target.value)}
-                                    className="sm:w-64"
-                                    required
-                                />
-                                <Button type="submit" size="sm" disabled={creatingProject}>
-                                    <PlusIcon className="size-4" />
-                                    Add
-                                </Button>
-                            </form>
+                            <CreateProjectForm
+                                key={tenancyInfo.orgSlug}
+                                orgSlug={tenancyInfo.orgSlug}
+                                orgName={tenancyInfo.orgName}
+                            />
                         </div>
                     </CardHeader>
                     <CardContent>
@@ -434,9 +461,12 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
                                                 size="icon"
                                                 aria-label={`Delete ${project.name}`}
                                                 onClick={() =>
-                                                    router.delete(`/orgs/${tenancyInfo.orgSlug}/projects/${project.id}`, {
-                                                        preserveScroll: true,
-                                                    })
+                                                    router.delete(
+                                                        `/orgs/${tenancyInfo.orgSlug}/projects/${project.id}`,
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
                                                 }
                                             >
                                                 <Trash2Icon className="size-4 text-muted-foreground" />
@@ -460,9 +490,9 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
                                     Instant 1-PUT Virtual CoW Branch
                                 </CardTitle>
                                 <CardDescription>
-                                    Fork <code className="font-mono text-xs">{tenancyInfo.dbPath}</code> in 1 metadata PUT (0
-                                    chunks copied), write a preview row inside the branch, verify zero leakage into primary,
-                                    and shred the branch + release its parent GC pin.
+                                    Fork <code className="font-mono text-xs">{tenancyInfo.dbPath}</code> in 1 metadata
+                                    PUT (0 chunks copied), write a preview row inside the branch, verify zero leakage
+                                    into primary, and shred the branch + release its parent GC pin.
                                 </CardDescription>
                             </div>
                             <Button size="sm" variant="outline" onClick={handleRunBranchPreview} disabled={branching}>
@@ -479,7 +509,9 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
                                         <div className="text-muted-foreground">Branch time (1 PUT)</div>
                                         <div className="mt-0.5 font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                                             {branchResult.branchMs} ms ·{' '}
-                                            {branchResult.virtualBranch ? 'virtual CoW (0 chunks copied)' : 'CopyObject'}
+                                            {branchResult.virtualBranch
+                                                ? 'virtual CoW (0 chunks copied)'
+                                                : 'CopyObject'}
                                         </div>
                                         <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                                             {branchResult.bytesUploaded} B manifest · txid #{branchResult.sourceTxid}
@@ -498,7 +530,8 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
                                     <div>
                                         <div className="text-muted-foreground">Auto-shred &amp; pin cleanup</div>
                                         <div className="mt-0.5 font-mono text-sm font-semibold">
-                                            {branchResult.shreddedObjects} objects deleted ({branchResult.totalMs} ms total)
+                                            {branchResult.shreddedObjects} objects deleted ({branchResult.totalMs} ms
+                                            total)
                                         </div>
                                         <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                                             Parent GC pin released cleanly

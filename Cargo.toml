@@ -10,11 +10,11 @@ publish = false
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "0.3", features = ["database-sqlite", "database-postgres"] }
-laravel-litebucket = "0.5.1"
-laravel-tenanted = "0.6"
+laravel-rust = { version = "0.4", features = ["database-sqlite", "database-postgres"] }
+laravel-litebucket = "0.6"
+laravel-tenanted = "0.7"
 litebucket-cas = "0.1.13"
-litebucket-vfs = "0.3.1"
+litebucket-vfs = "0.3.2"
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

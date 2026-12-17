@@ -7,11 +7,12 @@ use crate::http::handlers::organizations::authorize_org;
 use crate::models::{Project, User};
 
 #[laravel::input]
-#[validate(anyone)]
+#[validate(authenticated)]
 pub struct CreateProject {
     #[validate(required, max_length(120))]
     pub name: String,
     #[serde(default = "default_status")]
+    #[validate(one_of(["active", "paused", "shipped"]))]
     pub status: String,
 }
 
@@ -39,17 +40,12 @@ pub async fn store(
         ));
     }
 
-    let status = match input.status.as_str() {
-        "active" | "paused" | "shipped" => input.status.as_str(),
-        _ => "active",
-    };
-
     // Completely vanilla laravel-rust create! — automatically writes to `tenant_{slug}`!
     // In SyncMode::Batched, LiteBucket's Condvar flusher streams the LTX frame to R2
     // immediately in the background without blocking this HTTP response.
     create!(Project {
         name: input.name.trim(),
-        status,
+        status: input.status.as_str(),
         owner_email: user.email.as_str(),
     })
     .await?;
@@ -67,11 +63,7 @@ pub async fn toggle(
     let user: User = auth.user().await?.ok_or_else(|| laravel::abort(401))?;
     authorize_org(&user, tenant.as_str()).await?;
 
-    let project = Project::query()
-        .filter(Project::id.eq(project_id))
-        .first()
-        .await?
-        .ok_or_else(|| laravel::abort(404))?;
+    let project = Project::find_or_fail(project_id).await?;
 
     let next_status = match project.status.as_str() {
         "active" => "shipped",
@@ -96,11 +88,7 @@ pub async fn destroy(
     let user: User = auth.user().await?.ok_or_else(|| laravel::abort(401))?;
     authorize_org(&user, tenant.as_str()).await?;
 
-    let project = Project::query()
-        .filter(Project::id.eq(project_id))
-        .first()
-        .await?
-        .ok_or_else(|| laravel::abort(404))?;
+    let project = Project::find_or_fail(project_id).await?;
 
     Project::query()
         .filter(Project::id.eq(project.id))

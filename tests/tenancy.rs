@@ -132,5 +132,141 @@ async fn org_switcher_isolates_tenant_databases_and_enforces_super_admin(
         .equals("tenancyInfo.isSuperAdminView", false)
         .equals("projects.0.name", "Acme Secret Project");
 
+    // Nonexistent project IDs return 404 via Project::find_or_fail.
+    app.post("/orgs/acme/projects/999999/toggle")
+        .acting_as(&alice)
+        .await
+        .assert_not_found();
+
+    app.delete("/orgs/acme/projects/999999")
+        .acting_as(&alice)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn organizations_and_projects_support_precognition_live_validation(
+    app: Application,
+) -> laravel::Result<()> {
+    let alice = create!(User::factory() {
+        name: "Alice",
+        email: "alice@acme.test",
+        password: "password",
+    })
+    .await?;
+
+    laravel_tenanted::create("acme").await?;
+    let acme = create!(Organization {
+        slug: "acme",
+        name: "Acme Corp",
+        plan: "enterprise",
+    })
+    .await?;
+    create!(OrganizationMembership {
+        user_id: alice.id,
+        organization_id: acme.id,
+        role: "owner",
+    })
+    .await?;
+
+    // Available org slug passes single-field Precognition without creating the org.
+    app.post("/organizations")
+        .acting_as(&alice)
+        .precognitive()
+        .header("Precognition-Validate-Only", "slug")
+        .json(json!({ "name": "", "slug": "stark", "plan": "pro" }))
+        .await
+        .assert_successful_precognition();
+
+    // Duplicate org slug (including uppercase input) fails with 422 on slug only.
+    app.post("/organizations")
+        .acting_as(&alice)
+        .precognitive()
+        .header("Precognition-Validate-Only", "slug")
+        .json(json!({ "name": "", "slug": "ACME", "plan": "pro" }))
+        .await
+        .assert_status(422)
+        .assert_invalid(&["slug"])
+        .assert_valid(&["name", "plan"]);
+
+    // Reserved/invalid tenant slug fails custom TenantSlug validation with 422.
+    app.post("/organizations")
+        .acting_as(&alice)
+        .precognitive()
+        .header("Precognition-Validate-Only", "slug")
+        .json(json!({ "name": "Central", "slug": "central", "plan": "pro" }))
+        .await
+        .assert_status(422)
+        .assert_invalid(&["slug"])
+        .assert_valid(&["name", "plan"]);
+
+    // Invalid plan fails one_of validation with 422.
+    app.post("/organizations")
+        .acting_as(&alice)
+        .precognitive()
+        .header("Precognition-Validate-Only", "plan")
+        .json(json!({ "name": "", "slug": "", "plan": "mega" }))
+        .await
+        .assert_status(422)
+        .assert_invalid(&["plan"])
+        .assert_valid(&["name", "slug"]);
+
+    // Complete valid org payload passes Precognition without running the handler or inserting rows.
+    app.post("/organizations")
+        .acting_as(&alice)
+        .precognitive()
+        .json(json!({ "name": "Stark Industries", "slug": "stark", "plan": "enterprise" }))
+        .await
+        .assert_successful_precognition();
+
+    assert_eq!(Organization::query().count().await?, 1);
+
+    // Tenant-scoped project Precognition: valid name returns 204 and writes nothing.
+    app.post("/orgs/acme/projects")
+        .acting_as(&alice)
+        .precognitive()
+        .header("Precognition-Validate-Only", "name")
+        .json(json!({ "name": "Apollo", "status": "active" }))
+        .await
+        .assert_successful_precognition();
+
+    // Blank project name returns 422 on name only.
+    app.post("/orgs/acme/projects")
+        .acting_as(&alice)
+        .precognitive()
+        .header("Precognition-Validate-Only", "name")
+        .json(json!({ "name": "", "status": "invalid" }))
+        .await
+        .assert_status(422)
+        .assert_invalid(&["name"])
+        .assert_valid(&["status"]);
+
+    // Invalid project status returns 422 on status only.
+    app.post("/orgs/acme/projects")
+        .acting_as(&alice)
+        .precognitive()
+        .header("Precognition-Validate-Only", "status")
+        .json(json!({ "name": "", "status": "archived" }))
+        .await
+        .assert_status(422)
+        .assert_invalid(&["status"])
+        .assert_valid(&["name"]);
+
+    // Complete valid project payload under Precognition returns 204 without inserting a project.
+    app.post("/orgs/acme/projects")
+        .acting_as(&alice)
+        .precognitive()
+        .json(json!({ "name": "Apollo", "status": "active" }))
+        .await
+        .assert_successful_precognition();
+
+    let project_count = laravel_tenanted::using_tenant("acme", async {
+        Project::query().count().await
+    })
+    .await?;
+    assert_eq!(project_count, 0);
+
     Ok(())
 }
