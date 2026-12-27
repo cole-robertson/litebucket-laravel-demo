@@ -60,8 +60,7 @@ pub async fn show_org(
     }
 
     let projects = Project::query().order_by(Project::id.desc()).get().await?;
-    let connection_name =
-        laravel_tenanted::connection_name().unwrap_or_else(|| format!("tenant_{}", org.slug));
+    let connection_name = laravel_tenanted::connection_name().unwrap_or_else(|| format!("tenant_{}", org.slug));
     let stats = laravel_tenanted::manager().await?.stats();
     let durable = crate::app::litebucket_active();
     let bucket = crate::app::bucket_label();
@@ -191,14 +190,17 @@ pub async fn branch_preview(
         branch_opts.encryption_key = key;
         branch_opts.sync_mode = litebucket_vfs::SyncMode::Strict;
         branch_opts.write_lease = false;
-        let branch_db = litebucket_vfs::S3SqliteDb::open_with_store(Arc::clone(&store), branch_opts)
-            .map_err(|e| e.to_string())?;
+        let branch_db =
+            litebucket_vfs::S3SqliteDb::open_with_store(Arc::clone(&store), branch_opts).map_err(|e| e.to_string())?;
         branch_db
             .conn()
             .execute(
                 "INSERT INTO projects (name, status, owner_email, created_at, updated_at)
                  VALUES (?1, 'active', ?2, datetime('now'), datetime('now'))",
-                (&format!("[Branch Preview] Forked at txid #{}", report.source_txid), &user_email),
+                (
+                    &format!("[Branch Preview] Forked at txid #{}", report.source_txid),
+                    &user_email,
+                ),
             )
             .map_err(|e| e.to_string())?;
         let branch_projects_after_write: i64 = branch_db
@@ -208,8 +210,7 @@ pub async fn branch_preview(
         drop(branch_db);
 
         // Shred the preview branch cleanly (also deleting its parent GC pin marker).
-        let shred = litebucket_vfs::shred_prefix_with_store(store, &branch_prefix)
-            .map_err(|e| e.to_string())?;
+        let shred = litebucket_vfs::shred_prefix_with_store(store, &branch_prefix).map_err(|e| e.to_string())?;
 
         Ok(json!({
             "ok": true,

@@ -90,10 +90,7 @@ pub async fn destroy(
 
     let project = Project::find_or_fail(project_id).await?;
 
-    Project::query()
-        .filter(Project::id.eq(project.id))
-        .delete()
-        .await?;
+    Project::query().filter(Project::id.eq(project.id)).delete().await?;
 
     Ok(Redirect::to(format!("/orgs/{}/dashboard", tenant.as_str()))
         .with("status", format!("Deleted project \"{}\"", project.name)))
