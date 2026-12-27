@@ -10,7 +10,7 @@ publish = false
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "0.4", features = ["database-sqlite", "database-postgres"] }
+laravel-rust = { version = "0.7", features = ["database-sqlite", "database-postgres"] }
 laravel-litebucket = "0.7"
 laravel-tenanted = "0.7"
 litebucket-cas = "0.1.15"
@@ -28,3 +28,10 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# Pin compatible revisions until the crates.io releases target Laravel Rust 0.7.
+[patch.crates-io]
+laravel-tenanted = { git = "https://github.com/cole-robertson/laravel-tenanted", rev = "f8d094d0bfa74b6978b18a517de1c208d8cc2b86" }
+laravel-litebucket = { git = "https://github.com/cole-robertson/litebucket", rev = "dec0b18cde6df160e043760cbbc9f4933eb89ac4" }
+litebucket-cas = { git = "https://github.com/cole-robertson/litebucket", rev = "dec0b18cde6df160e043760cbbc9f4933eb89ac4" }
+litebucket-vfs = { git = "https://github.com/cole-robertson/litebucket", rev = "dec0b18cde6df160e043760cbbc9f4933eb89ac4" }
