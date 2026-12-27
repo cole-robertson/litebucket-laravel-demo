@@ -3,9 +3,7 @@ use laravel::model::create;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn org_switcher_isolates_tenant_databases_and_enforces_super_admin(
-    app: Application,
-) -> laravel::Result<()> {
+async fn org_switcher_isolates_tenant_databases_and_enforces_super_admin(app: Application) -> laravel::Result<()> {
     let admin = create!(User::factory().super_admin() {
         name: "Admin",
         email: "admin@example.com",
@@ -73,9 +71,7 @@ async fn org_switcher_isolates_tenant_databases_and_enforces_super_admin(
 
     // Unauthenticated guests are redirected to `/login` by `.authorize_tenant(...)`
     // before the tenant database is ever opened.
-    app.get("/orgs/acme/dashboard")
-        .await
-        .assert_redirect_to("/login");
+    app.get("/orgs/acme/dashboard").await.assert_redirect_to("/login");
 
     // Visiting `/dashboard` redirects Alice straight to her default org URL `/orgs/acme/dashboard`.
     app.get("/dashboard")

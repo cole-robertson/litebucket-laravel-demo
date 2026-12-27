@@ -48,16 +48,10 @@ pub async fn accessible_orgs(user: &User) -> laravel::Result<Vec<OrgSummary>> {
         .get()
         .await?;
 
-    let role_by_org: HashMap<i64, String> = memberships
-        .into_iter()
-        .map(|m| (m.organization_id, m.role))
-        .collect();
+    let role_by_org: HashMap<i64, String> = memberships.into_iter().map(|m| (m.organization_id, m.role)).collect();
 
     let orgs: Vec<Organization> = if user.is_super_admin {
-        Organization::query()
-            .order_by(Organization::name)
-            .get()
-            .await?
+        Organization::query().order_by(Organization::name).get().await?
     } else if role_by_org.is_empty() {
         Vec::new()
     } else {

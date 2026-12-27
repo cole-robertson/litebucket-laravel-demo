@@ -103,10 +103,7 @@ pub async fn destroy(
         .await?
         .ok_or_else(|| laravel::abort(404))?;
 
-    Project::query()
-        .filter(Project::id.eq(project.id))
-        .delete()
-        .await?;
+    Project::query().filter(Project::id.eq(project.id)).delete().await?;
 
     let _ = laravel::cache::forget("project_count").await;
 
