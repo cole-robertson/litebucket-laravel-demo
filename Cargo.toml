@@ -10,8 +10,8 @@ publish = false
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "0.2", features = ["database-sqlite", "database-postgres"] }
-laravel-tenanted = "0.4.1"
+laravel-rust = { version = "0.7", features = ["database-sqlite", "database-postgres"] }
+laravel-tenanted = "0.7"
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -25,3 +25,7 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# Pin a compatible revision until the crates.io release targets Laravel Rust 0.7.
+[patch.crates-io]
+laravel-tenanted = { git = "https://github.com/cole-robertson/laravel-tenanted", rev = "f8d094d0bfa74b6978b18a517de1c208d8cc2b86" }
