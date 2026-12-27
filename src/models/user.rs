@@ -4,7 +4,7 @@ use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-#[model(connection = "central")]
+#[model]
 #[derive(Authenticatable)]
 pub struct User {
     pub id: i64,
@@ -13,7 +13,6 @@ pub struct User {
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: PasswordHash,
-    pub is_super_admin: bool,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
     pub created_at: Timestamp,
@@ -36,15 +35,10 @@ impl UserFactory {
             email: fake.unique().email(),
             email_verified_at: laravel::now(),
             password: "password",
-            is_super_admin: false,
         })
     }
 
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
-    }
-
-    pub fn super_admin(self) -> Self {
-        self.state(|user, _| user.is_super_admin(true))
     }
 }

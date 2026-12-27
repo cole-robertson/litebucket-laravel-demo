@@ -1,5 +1,4 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRightIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,10 +10,9 @@ interface Props {
 }
 
 const links = [
-    { label: 'LiteBucket documentation (litebucket.dev)', href: 'https://litebucket.dev' },
-    { label: 'laravel-tenanted documentation (tenanted.dev)', href: 'https://tenanted.dev' },
-    { label: 'laravel-litebucket on crates.io', href: 'https://crates.io/crates/laravel-litebucket' },
-    { label: 'LiteBucket on GitHub', href: 'https://github.com/cole-robertson/litebucket' },
+    { label: 'Laravel Rust documentation', href: 'https://laravel.com/rust/docs' },
+    { label: 'shadcn/ui documentation', href: 'https://ui.shadcn.com/docs' },
+    { label: 'Laravel Cloud', href: 'https://cloud.laravel.com' },
 ];
 
 export default function Welcome({ laravelVersion }: Props) {
@@ -46,21 +44,14 @@ export default function Welcome({ laravelVersion }: Props) {
                     <CardHeader>
                         <img src={laravel} alt="Laravel" className="mb-6 h-8 w-auto self-start dark:invert" />
                         <CardTitle>
-                            <h1 className="text-lg">LiteBucket + Laravel Tenanted live demo</h1>
+                            <h1 className="text-lg">Authentication starter kit</h1>
                         </CardTitle>
                         <CardDescription>
-                            Durable database-per-tenant SQLite stored directly in Laravel Cloud Object Storage (R2) —
-                            zero Postgres, zero sidecar, zero persistent disk. Powered by{' '}
-                            <code className="font-mono text-xs text-foreground">laravel-litebucket</code> and{' '}
-                            <code className="font-mono text-xs text-foreground">laravel-tenanted</code>.
+                            A simple example of registration, login, and password reset, built with Laravel Rust and
+                            shadcn/ui.
                         </CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-5">
-                        <Button render={<Link href={auth.user ? '/dashboard' : '/login'} />}>
-                            {auth.user ? 'Open dashboard' : 'Try the live demo'}
-                            <ArrowRightIcon data-icon="inline-end" />
-                        </Button>
-
+                    <CardContent>
                         <ul className="flex flex-col gap-2 text-sm">
                             {links.map((link) => (
                                 <li key={link.href}>
@@ -77,9 +68,7 @@ export default function Welcome({ laravelVersion }: Props) {
                         </ul>
                     </CardContent>
                     <CardFooter>
-                        <p className="text-xs text-muted-foreground">
-                            Laravel Rust v{laravelVersion} · laravel-litebucket v0.2 · laravel-tenanted v0.2
-                        </p>
+                        <p className="text-xs text-muted-foreground">Laravel Rust v{laravelVersion}</p>
                     </CardFooter>
                 </Card>
             </main>
