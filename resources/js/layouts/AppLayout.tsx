@@ -47,13 +47,7 @@ const footerNav = [
     { title: 'Documentation', href: 'https://tenanted.dev', icon: BookOpenIcon },
 ];
 
-export default function AppLayout({
-    children,
-    onCreateOrg,
-}: {
-    children: ReactNode;
-    onCreateOrg?: () => void;
-}) {
+export default function AppLayout({ children, onCreateOrg }: { children: ReactNode; onCreateOrg?: () => void }) {
     const { name, auth, tenancy } = usePage().props;
     const { url } = usePage();
     const user = auth.user!;
@@ -90,10 +84,7 @@ export default function AppLayout({
                                             isActive={isActive}
                                             tooltip={item.title}
                                             render={
-                                                <Link
-                                                    href={item.href}
-                                                    aria-current={isActive ? 'page' : undefined}
-                                                />
+                                                <Link href={item.href} aria-current={isActive ? 'page' : undefined} />
                                             }
                                         >
                                             <item.icon />
@@ -146,9 +137,7 @@ export default function AppLayout({
                     {tenancy?.activeOrg && (
                         <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                             <DatabaseIcon className="size-3.5 shrink-0" />
-                            <span className="truncate font-mono text-foreground">
-                                tenant_{tenancy.activeOrg.slug}
-                            </span>
+                            <span className="truncate font-mono text-foreground">tenant_{tenancy.activeOrg.slug}</span>
                             {tenancy.isSuperAdminView && (
                                 <Tooltip>
                                     <TooltipTrigger
@@ -196,15 +185,7 @@ function UserAvatar({ user, decorative }: { user: User; decorative?: boolean }) 
     );
 }
 
-function UserMenuContent({
-    user,
-    side,
-    align,
-}: {
-    user: User;
-    side: 'top' | 'bottom';
-    align: 'start' | 'end';
-}) {
+function UserMenuContent({ user, side, align }: { user: User; side: 'top' | 'bottom'; align: 'start' | 'end' }) {
     return (
         <DropdownMenuContent side={side} align={align} className="min-w-52">
             <DropdownMenuGroup>

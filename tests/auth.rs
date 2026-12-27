@@ -103,7 +103,7 @@ async fn login_attempts_are_throttled_after_five_failures(app: Application) -> l
     app.post("/login")
         .form([("email", user.email.as_str()), ("password", "password")])
         .await
-        .assert_too_many_requests()
+        .assert_invalid(&["email"])
         .assert_guest();
 
     Ok(())

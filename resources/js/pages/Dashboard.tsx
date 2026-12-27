@@ -219,8 +219,8 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
                             <CardTitle className="truncate font-mono text-sm">{tenancyInfo.dbPath}</CardTitle>
                         </CardHeader>
                         <CardContent className="text-xs text-muted-foreground">
-                            Connection <code className="font-mono text-foreground">{tenancyInfo.connection}</code>{' '}
-                            (zero <code className="font-mono">organization_id</code> columns)
+                            Connection <code className="font-mono text-foreground">{tenancyInfo.connection}</code> (zero{' '}
+                            <code className="font-mono">organization_id</code> columns)
                         </CardContent>
                     </Card>
 
@@ -339,9 +339,12 @@ export default function Dashboard({ projects, tenancyInfo }: DashboardProps) {
                                                 size="icon"
                                                 aria-label={`Delete ${project.name}`}
                                                 onClick={() =>
-                                                    router.delete(`/orgs/${tenancyInfo.orgSlug}/projects/${project.id}`, {
-                                                        preserveScroll: true,
-                                                    })
+                                                    router.delete(
+                                                        `/orgs/${tenancyInfo.orgSlug}/projects/${project.id}`,
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
                                                 }
                                             >
                                                 <Trash2Icon className="size-4 text-muted-foreground" />

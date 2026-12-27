@@ -80,12 +80,7 @@ export function OrgSwitcher({ onCreateOrg }: { onCreateOrg?: () => void }) {
                 <ChevronsUpDownIcon className="ml-auto size-4" />
             </DropdownMenuTrigger>
 
-            <DropdownMenuContent
-                side={isMobile ? 'bottom' : 'top'}
-                align="start"
-                sideOffset={6}
-                className="min-w-64"
-            >
+            <DropdownMenuContent side={isMobile ? 'bottom' : 'top'} align="start" sideOffset={6} className="min-w-64">
                 {memberOrgs.length > 0 && (
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>Your Organizations</DropdownMenuLabel>
