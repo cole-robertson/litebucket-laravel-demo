@@ -2,8 +2,8 @@ use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use laravel::container::Container;
-use laravel::http::{IntoResponse, Redirect, Request};
 use laravel::foundation::{Application, ApplicationBuilder, ServiceProvider};
+use laravel::http::{IntoResponse, Redirect, Request};
 use laravel::{inertia, model};
 use laravel_litebucket::prelude::*;
 use laravel_tenanted::{TenantAuthDecision, WithTenancy};
@@ -43,12 +43,7 @@ pub fn litebucket_active() -> bool {
 }
 
 pub fn bucket_label() -> String {
-    for key in [
-        "LITEBUCKET_BUCKET",
-        "FILESYSTEM_BUCKET",
-        "AWS_BUCKET",
-        "S3_BUCKET",
-    ] {
+    for key in ["LITEBUCKET_BUCKET", "FILESYSTEM_BUCKET", "AWS_BUCKET", "S3_BUCKET"] {
         if let Ok(v) = std::env::var(key) {
             let trimmed = v.trim();
             if !trimmed.is_empty() {
@@ -135,25 +130,23 @@ pub fn configure_with_tenant_url(tenant_url: Option<String>) -> ApplicationBuild
                 // Fail-closed middleware authorization runs on the central DB BEFORE opening
                 // or hydrating the target tenant's SQLite/LiteBucket database.
                 let Some(user) = req.user::<User>().await? else {
-                    return Ok(TenantAuthDecision::Respond(
-                        Redirect::to("/login").into_response(),
-                    ));
+                    return Ok(TenantAuthDecision::Respond(Redirect::to("/login").into_response()));
                 };
                 crate::http::handlers::organizations::authorize_org(&user, slug).await?;
                 Ok::<_, laravel::Error>(TenantAuthDecision::Allow)
             })
             .on_web_middleware()
             .central_connection("central")
-                .auto_create(false)
-                .allow_untenanted_cache()
-                .cleanup_storage_disk("local")
-                .create_table("projects", |table| {
-                    table.id();
-                    table.string("name");
-                    table.string("status").default("active");
-                    table.string("owner_email");
-                    table.timestamps();
-                });
+            .auto_create(false)
+            .allow_untenanted_cache()
+            .cleanup_storage_disk("local")
+            .create_table("projects", |table| {
+                table.id();
+                table.string("name");
+                table.string("status").default("active");
+                table.string("owner_email");
+                table.timestamps();
+            });
         })
         .with_providers(|providers| {
             providers.add(EphemeralDemoBootstrapProvider);

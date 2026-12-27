@@ -59,17 +59,8 @@ pub async fn database() -> laravel::Result<()> {
     Ok(())
 }
 
-async fn ensure_user(
-    name: &str,
-    email: &str,
-    password: &str,
-    is_super_admin: bool,
-) -> laravel::Result<User> {
-    if let Some(existing) = User::query()
-        .filter(User::email.eq(email))
-        .first()
-        .await?
-    {
+async fn ensure_user(name: &str, email: &str, password: &str, is_super_admin: bool) -> laravel::Result<User> {
+    if let Some(existing) = User::query().filter(User::email.eq(email)).first().await? {
         return Ok(existing);
     }
 
@@ -99,11 +90,7 @@ async fn ensure_org(slug: &str, name: &str, plan: &str) -> laravel::Result<Organ
     create!(Organization { slug, name, plan }).await
 }
 
-async fn ensure_membership(
-    user_id: i64,
-    organization_id: i64,
-    role: &str,
-) -> laravel::Result<()> {
+async fn ensure_membership(user_id: i64, organization_id: i64, role: &str) -> laravel::Result<()> {
     let exists = OrganizationMembership::query()
         .filter(OrganizationMembership::user_id.eq(user_id))
         .filter(OrganizationMembership::organization_id.eq(organization_id))
