@@ -37,11 +37,7 @@ pub async fn show(auth: Auth<User>, session: Session) -> laravel::Result<Respons
 
 /// Organization-scoped dashboard (`/orgs/{org}/dashboard`): tenant database is resolved directly
 /// from the URL path by `ResolveTenantMiddleware` so multiple tabs stay independently isolated!
-pub async fn show_org(
-    auth: Auth<User>,
-    session: Session,
-    tenant: Tenant,
-) -> laravel::Result<Page> {
+pub async fn show_org(auth: Auth<User>, session: Session, tenant: Tenant) -> laravel::Result<Page> {
     let user: User = auth.user().await?.ok_or_else(|| laravel::abort(401))?;
     let (org, is_member) = authorize_org(&user, tenant.as_str()).await?;
 
@@ -49,8 +45,7 @@ pub async fn show_org(
     session.put("active_org", &org.slug);
 
     let projects = Project::query().order_by(Project::id.desc()).get().await?;
-    let connection_name =
-        laravel_tenanted::connection_name().unwrap_or_else(|| format!("tenant_{}", org.slug));
+    let connection_name = laravel_tenanted::connection_name().unwrap_or_else(|| format!("tenant_{}", org.slug));
     let stats = laravel_tenanted::manager().await?.stats();
 
     Ok(inertia::render(

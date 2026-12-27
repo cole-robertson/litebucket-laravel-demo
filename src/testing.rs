@@ -24,10 +24,7 @@ pub fn configure() -> ApplicationBuilder {
     let _ = std::fs::create_dir_all(&root);
 
     let central_url = format!("sqlite://{}/central.sqlite3?mode=rwc", root.display());
-    let tenant_template = format!(
-        "sqlite://{}/tenants/{{tenant}}/main.sqlite3?mode=rwc",
-        root.display()
-    );
+    let tenant_template = format!("sqlite://{}/tenants/{{tenant}}/main.sqlite3?mode=rwc", root.display());
 
     crate::app::configure_with_tenant_url(Some(tenant_template))
         .for_testing(env!("CARGO_MANIFEST_DIR"))

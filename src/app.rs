@@ -73,25 +73,23 @@ pub fn configure_with_tenant_url(tenant_url: Option<String>) -> ApplicationBuild
                 // Fail-closed middleware authorization runs on the central DB BEFORE opening
                 // the target tenant's database.
                 let Some(user) = req.user::<User>().await? else {
-                    return Ok(TenantAuthDecision::Respond(
-                        Redirect::to("/login").into_response(),
-                    ));
+                    return Ok(TenantAuthDecision::Respond(Redirect::to("/login").into_response()));
                 };
                 crate::http::handlers::organizations::authorize_org(&user, slug).await?;
                 Ok::<_, laravel::Error>(TenantAuthDecision::Allow)
             })
             .on_web_middleware()
             .central_connection("central")
-                .auto_create(false)
-                .allow_untenanted_cache()
-                .cleanup_storage_disk("local")
-                .create_table("projects", |table| {
-                    table.id();
-                    table.string("name");
-                    table.string("status").default("active");
-                    table.string("owner_email");
-                    table.timestamps();
-                });
+            .auto_create(false)
+            .allow_untenanted_cache()
+            .cleanup_storage_disk("local")
+            .create_table("projects", |table| {
+                table.id();
+                table.string("name");
+                table.string("status").default("active");
+                table.string("owner_email");
+                table.timestamps();
+            });
         })
         .with_providers(|providers| {
             providers.add(EphemeralDemoBootstrapProvider);

@@ -13,12 +13,8 @@ impl inertia::Middleware for HandleInertiaRequests {
 
         let tenancy = if let Some(ref u) = user {
             let organizations = accessible_orgs(u).await?;
-            let active_slug = laravel_tenanted::current().or_else(|| {
-                request
-                    .session()
-                    .ok()
-                    .and_then(|s| s.get::<String>("active_org"))
-            });
+            let active_slug = laravel_tenanted::current()
+                .or_else(|| request.session().ok().and_then(|s| s.get::<String>("active_org")));
 
             let active_org = active_slug
                 .as_deref()
@@ -27,11 +23,8 @@ impl inertia::Middleware for HandleInertiaRequests {
                 .or_else(|| organizations.first())
                 .cloned();
 
-            let is_super_admin_view = u.is_super_admin
-                && active_org
-                    .as_ref()
-                    .map(|org| !org.is_member)
-                    .unwrap_or(false);
+            let is_super_admin_view =
+                u.is_super_admin && active_org.as_ref().map(|org| !org.is_member).unwrap_or(false);
 
             json!({
                 "activeOrg": active_org,
