@@ -1,25 +1,13 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import {
-    BookOpenIcon,
-    ChevronsUpDownIcon,
-    CodeXmlIcon,
-    DatabaseIcon,
-    HouseIcon,
-    LogOutIcon,
-    ShieldCheckIcon,
-} from 'lucide-react';
+import { BookOpenIcon, ChevronsUpDownIcon, CodeXmlIcon, HouseIcon, LogOutIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { OrgSwitcher } from '@/components/org-switcher';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuGroup,
     DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -34,26 +22,24 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarProvider,
-    SidebarSeparator,
     SidebarTrigger,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { User } from '@/types/inertia';
 
+const mainNav = [{ title: 'Dashboard', href: '/dashboard', icon: HouseIcon }];
+
 const footerNav = [
-    { title: 'LiteBucket GitHub', href: 'https://github.com/cole-robertson/litebucket', icon: CodeXmlIcon },
-    { title: 'litebucket.dev', href: 'https://litebucket.dev', icon: BookOpenIcon },
-    { title: 'tenanted.dev', href: 'https://tenanted.dev', icon: BookOpenIcon },
+    { title: 'Repository', href: 'https://github.com/cole-robertson/laravel-rust-shadcn', icon: CodeXmlIcon },
+    { title: 'Documentation', href: 'https://laravel.com/rust/docs', icon: BookOpenIcon },
 ];
 
-export default function AppLayout({ children, onCreateOrg }: { children: ReactNode; onCreateOrg?: () => void }) {
-    const { name, auth, tenancy } = usePage().props;
+export default function AppLayout({ children }: { children: ReactNode }) {
+    const { name, auth } = usePage().props;
     const { url } = usePage();
     const user = auth.user!;
-    const dashboardHref = tenancy?.activeOrg ? `/orgs/${tenancy.activeOrg.slug}/dashboard` : '/dashboard';
-    const navItems = [{ title: 'Dashboard', href: dashboardHref, icon: HouseIcon }];
 
     return (
         <SidebarProvider>
@@ -61,16 +47,11 @@ export default function AppLayout({ children, onCreateOrg }: { children: ReactNo
                 <SidebarHeader>
                     <SidebarMenu>
                         <SidebarMenuItem>
-                            <SidebarMenuButton size="lg" render={<Link href={dashboardHref} />}>
+                            <SidebarMenuButton size="lg" render={<Link href="/dashboard" />}>
                                 <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary font-semibold text-sidebar-primary-foreground">
                                     {name.charAt(0)}
                                 </span>
-                                <div className="grid flex-1 text-left text-sm leading-tight">
-                                    <span className="truncate font-medium">{name}</span>
-                                    <span className="truncate text-xs text-muted-foreground">
-                                        LiteBucket + Tenanted
-                                    </span>
-                                </div>
+                                <span className="truncate font-medium">{name}</span>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
                     </SidebarMenu>
@@ -79,23 +60,23 @@ export default function AppLayout({ children, onCreateOrg }: { children: ReactNo
                 <SidebarContent role="navigation" aria-label="Main">
                     <SidebarGroup>
                         <SidebarMenu>
-                            {navItems.map((item) => {
-                                const isActive = url.startsWith('/dashboard') || url.includes('/dashboard');
-                                return (
-                                    <SidebarMenuItem key={item.title}>
-                                        <SidebarMenuButton
-                                            isActive={isActive}
-                                            tooltip={item.title}
-                                            render={
-                                                <Link href={item.href} aria-current={isActive ? 'page' : undefined} />
-                                            }
-                                        >
-                                            <item.icon />
-                                            <span>{item.title}</span>
-                                        </SidebarMenuButton>
-                                    </SidebarMenuItem>
-                                );
-                            })}
+                            {mainNav.map((item) => (
+                                <SidebarMenuItem key={item.href}>
+                                    <SidebarMenuButton
+                                        isActive={url.startsWith(item.href)}
+                                        tooltip={item.title}
+                                        render={
+                                            <Link
+                                                href={item.href}
+                                                aria-current={url.startsWith(item.href) ? 'page' : undefined}
+                                            />
+                                        }
+                                    >
+                                        <item.icon />
+                                        <span>{item.title}</span>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            ))}
                         </SidebarMenu>
                     </SidebarGroup>
 
@@ -122,12 +103,6 @@ export default function AppLayout({ children, onCreateOrg }: { children: ReactNo
                 <SidebarFooter>
                     <SidebarMenu>
                         <SidebarMenuItem>
-                            <OrgSwitcher onCreateOrg={onCreateOrg} />
-                        </SidebarMenuItem>
-                    </SidebarMenu>
-                    <SidebarSeparator />
-                    <SidebarMenu>
-                        <SidebarMenuItem>
                             <UserMenu user={user} />
                         </SidebarMenuItem>
                     </SidebarMenu>
@@ -135,36 +110,11 @@ export default function AppLayout({ children, onCreateOrg }: { children: ReactNo
             </Sidebar>
 
             <SidebarInset>
-                <header className="flex h-12 items-center gap-2 border-b px-4">
+                <header className="flex h-12 items-center gap-2 px-4">
                     <SidebarTrigger className="-ml-1" />
-                    {tenancy?.activeOrg && (
-                        <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                            <DatabaseIcon className="size-3.5 shrink-0" />
-                            <span className="truncate font-mono text-foreground">tenant_{tenancy.activeOrg.slug}</span>
-                            {tenancy.isSuperAdminView && (
-                                <Tooltip>
-                                    <TooltipTrigger
-                                        render={
-                                            <span className="inline-flex shrink-0 cursor-default items-center gap-1.5 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-500/25 dark:text-amber-400" />
-                                        }
-                                    >
-                                        <ShieldCheckIcon className="size-3 shrink-0" />
-                                        <span>Super Admin</span>
-                                        <span className="hidden text-amber-700/75 sm:inline dark:text-amber-300/75">
-                                            · Inspecting {tenancy.activeOrg.name} (non-member)
-                                        </span>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" align="start">
-                                        You are not a direct member of {tenancy.activeOrg.name} — viewing its isolated
-                                        tenant database with Super Admin privileges. Switch tenants from the sidebar.
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
-                        </div>
-                    )}
                     <MobileUserMenu user={user} />
                 </header>
-                <div className="flex flex-1 flex-col px-6 py-6 lg:px-8">{children}</div>
+                <div className="flex flex-1 flex-col px-6 pb-6 lg:px-8">{children}</div>
             </SidebarInset>
             <Toaster />
         </SidebarProvider>
@@ -188,23 +138,9 @@ function UserAvatar({ user, decorative }: { user: User; decorative?: boolean }) 
     );
 }
 
-function UserMenuContent({ user, side, align }: { user: User; side: 'top' | 'bottom'; align: 'start' | 'end' }) {
+function UserMenuContent({ side, align }: { side: 'top' | 'bottom'; align: 'start' | 'end' }) {
     return (
-        <DropdownMenuContent side={side} align={align} className="min-w-52">
-            <DropdownMenuGroup>
-                <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col gap-0.5">
-                        <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                            {user.name}
-                            {user.is_super_admin && (
-                                <ShieldCheckIcon className="size-3.5 text-amber-600 dark:text-amber-400" />
-                            )}
-                        </span>
-                        <span className="text-xs text-muted-foreground">{user.email}</span>
-                    </div>
-                </DropdownMenuLabel>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
+        <DropdownMenuContent side={side} align={align} className="min-w-48">
             <DropdownMenuGroup>
                 <DropdownMenuItem onSelect={() => router.post('/logout')}>
                     <LogOutIcon />
@@ -226,7 +162,7 @@ function MobileUserMenu({ user }: { user: User }) {
             >
                 <UserAvatar user={user} decorative />
             </DropdownMenuTrigger>
-            <UserMenuContent user={user} side="bottom" align="end" />
+            <UserMenuContent side="bottom" align="end" />
         </DropdownMenu>
     );
 }
@@ -237,20 +173,10 @@ function UserMenu({ user }: { user: User }) {
         <DropdownMenu modal={false}>
             <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="data-open:bg-sidebar-accent" />}>
                 <UserAvatar user={user} />
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="flex items-center gap-1.5 truncate font-medium">
-                        <span className="truncate">{user.name}</span>
-                        {user.is_super_admin && (
-                            <ShieldCheckIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                        )}
-                    </span>
-                    <span className="truncate text-xs text-muted-foreground">
-                        {user.is_super_admin ? 'Super Admin' : user.email}
-                    </span>
-                </div>
+                <span className="truncate font-medium">{user.name}</span>
                 <ChevronsUpDownIcon className="ml-auto" />
             </DropdownMenuTrigger>
-            <UserMenuContent user={user} side="top" align="start" />
+            <UserMenuContent side="top" align="start" />
         </DropdownMenu>
     );
 }

@@ -18,19 +18,16 @@ interface FieldProps {
     name: string;
     label: string;
     aside?: ReactNode;
-    error?: string;
 }
 
 export function TextField({
     name,
     label,
     aside,
-    error: errorProp,
     ...props
 }: FieldProps & Omit<ComponentProps<typeof Input>, 'name' | 'id'>) {
     const id = useId();
-    const contextError = useFieldError(name);
-    const error = errorProp ?? contextError;
+    const error = useFieldError(name);
 
     return (
         <Field data-invalid={error ? true : undefined}>
@@ -48,12 +45,10 @@ export function PasswordField({
     name,
     label,
     aside,
-    error: errorProp,
     ...props
 }: FieldProps & Omit<ComponentProps<typeof InputGroupInput>, 'name' | 'id' | 'type'>) {
     const id = useId();
-    const contextError = useFieldError(name);
-    const error = errorProp ?? contextError;
+    const error = useFieldError(name);
     const [visible, setVisible] = useState(false);
 
     return (
@@ -86,9 +81,8 @@ export function PasswordField({
     );
 }
 
-export function SubmitButton({ children, processing: processingProp }: { children: ReactNode; processing?: boolean }) {
-    const contextProcessing = useFormContext()?.processing;
-    const processing = processingProp ?? contextProcessing;
+export function SubmitButton({ children }: { children: ReactNode }) {
+    const processing = useFormContext()?.processing;
 
     return (
         <Button type="submit" size="lg" className="w-full" disabled={processing}>
