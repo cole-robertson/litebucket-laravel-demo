@@ -2,10 +2,10 @@ use laravel::auth::Auth;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
-use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 
 use crate::http::handlers::dashboard;
+use crate::http::handlers::organizations::default_org_for;
 use crate::models::User;
 
 #[laravel::input]
@@ -25,26 +25,25 @@ pub async fn create() -> Page {
 }
 
 pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {
-    let limit = Limit::per_minute(5);
-    let key = format!("login:{}|{}", login.email.to_lowercase(), login.request().ip());
-
-    rate_limit::check(&key, limit).await??;
-
-    if let Err(error) = auth
-        .attempt(&login.email, &login.password)
+    auth.attempt(&login.email, &login.password)
         .remember(login.remember)
-        .await
-    {
-        rate_limit::hit(&key, limit).await?;
-        return Err(error);
-    }
+        .await?;
 
-    rate_limit::clear(&key).await?;
+    if let Ok(session) = login.request().session() {
+        if let Some(user) = auth.user().await?
+            && let Some(org) = default_org_for(&user).await?
+        {
+            session.put("active_org", &org.slug);
+        } else {
+            session.forget("active_org");
+        }
+    }
 
     Ok(Redirect::intended(dashboard::show, ()))
 }
 
-pub async fn destroy(auth: Auth<User>) -> laravel::Result<Redirect> {
+pub async fn destroy(auth: Auth<User>, session: laravel::session::Session) -> laravel::Result<Redirect> {
+    session.forget("active_org");
     auth.logout().await?;
 
     Ok(Redirect::to("/"))

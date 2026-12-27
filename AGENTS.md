@@ -43,6 +43,8 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `writing-laravel-rust-apps` — Locating version-matched framework docs, application structure, resource handlers, models, validation, queues, and Rust idioms.
 - `testing-laravel-rust-apps` — Writing feature tests, faking subsystems, and testing jobs, listeners, and scheduled tasks directly.
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
+- `laravel-tenanted` — Structural database-per-tenant multi-tenancy, org switchers, central vs. tenant models, fail-closed safety, and `TempTenants` testing (`npx skills@latest add cole-robertson/laravel-tenanted --skill laravel-tenanted`).
+- `laravel-litebucket` — Durable SQLite on S3, Cloudflare R2, and Laravel Cloud Object Storage, `t.litebucket()` / `t.litebucket_from_env()`, per-tenant HKDF encryption, PITR, and `sqlite:*` Artisan commands (`npx skills@latest add cole-robertson/litebucket --skill laravel-litebucket`).
 
 For the frontend, also follow these official skills if they're installed:
 

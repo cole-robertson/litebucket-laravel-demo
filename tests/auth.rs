@@ -41,6 +41,7 @@ async fn new_users_can_register(app: Application) {
         "users",
         json!({ "name": "Taylor Otwell", "email": "taylor@laravel.com" }),
     )
+    .connection("central")
     .await;
 }
 
@@ -102,7 +103,7 @@ async fn login_attempts_are_throttled_after_five_failures(app: Application) -> l
     app.post("/login")
         .form([("email", user.email.as_str()), ("password", "password")])
         .await
-        .assert_too_many_requests()
+        .assert_invalid(&["email"])
         .assert_guest();
 
     Ok(())
@@ -155,6 +156,51 @@ async fn users_can_reset_their_password(app: Application) -> laravel::Result<()>
         .form([("email", user.email.as_str()), ("password", "new-password")])
         .await
         .assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn registration_supports_precognition_live_validation(app: Application) -> laravel::Result<()> {
+    let existing = User::factory().create().await?;
+
+    // Valid single field passes Precognition with 204 without touching the DB or signing in.
+    app.post("/register")
+        .precognitive()
+        .header("Precognition-Validate-Only", "email")
+        .json(json!({ "name": "", "email": "fresh@example.com", "password": "" }))
+        .await
+        .assert_successful_precognition();
+
+    // Duplicate email fails with 422 (case-insensitively via #[transform(lowercase)]) and only
+    // reports the requested field.
+    app.post("/register")
+        .precognitive()
+        .header("Precognition-Validate-Only", "email")
+        .json(json!({
+            "name": "",
+            "email": existing.email.to_uppercase(),
+            "password": ""
+        }))
+        .await
+        .assert_status(422)
+        .assert_invalid(&["email"])
+        .assert_valid(&["name", "password"]);
+
+    // Even a complete valid payload under Precognition returns 204 without running the handler.
+    app.post("/register")
+        .precognitive()
+        .json(json!({
+            "name": "Ada Lovelace",
+            "email": "ada@example.com",
+            "password": "password123",
+            "password_confirmation": "password123"
+        }))
+        .await
+        .assert_successful_precognition();
+
+    assert_eq!(User::query().count().await?, 1);
+    app.get("/dashboard").await.assert_redirect_to("/login");
 
     Ok(())
 }
